@@ -1,0 +1,8 @@
+# Never commit chats: exports, manifests (they hold private links) and archives.
+*.zip
+*.json
+*.db
+*.building
+claude-chat-archive/
+
+__pycache__/
