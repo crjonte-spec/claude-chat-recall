@@ -10,8 +10,8 @@ description: Search and read the user's past claude.ai web, desktop and mobile a
 Run it with Python 3.8 or later (`python3` on macOS and Linux), giving the full path to this skill's folder:
 
 ```
-python "<this skill's folder>/chats.py" search "pricing page" --limit 5 --since 2026-01-01
-python "<this skill's folder>/chats.py" show <id> --find "pricing page" --context 1
+python "<this skill's folder>/chats.py" search "pricing|cost|subscription page|website" --limit 5 --since 2026-01-01
+python "<this skill's folder>/chats.py" show <id> --find "pricing|cost|subscription page|website" --context 1
 python "<this skill's folder>/chats.py" show <id> --max-chars 8000 --offset 0
 python "<this skill's folder>/chats.py" list --recent 20
 python "<this skill's folder>/chats.py" stats
@@ -21,8 +21,10 @@ python "<this skill's folder>/chats.py" download
 
 ## Answering from past chats
 
-1. Run `search` with 2 to 4 distinctive words. Matching is by word, not by meaning, so if the results are thin, try synonyms or the name of the project, tool or person.
-2. Run `show <id> --find "<words>"` on the best one to three matches before you answer; a snippet alone can mislead. It prints only the best-matching messages and their neighbours. `show` accepts the first few characters of an id.
+1. Run `search` with 1 to 4 distinctive ideas. Matching is by word, not by meaning, so give each idea two to four other words the chat might have used, joined with `|`: `"car|vehicle|honda repair|fix|mechanic"`. A group counts once however many of its words match. Hyphenate a phrase: `night-theme|dark-mode`. Always keep the query in quotes. Leave names, and words the user quotes exactly, on their own.
+   - If the user gives a chat's name, search for that name as they gave it, without other words, and use the chat whose title matches, even if it isn't listed first. If more than one title fits, ask which they mean.
+   - If the results are thin, try different words, or the name of the project, tool or person.
+2. Run `show <id> --find "<the same query>"` on the best one to three matches before you answer; a snippet alone can mislead. It prints only the best-matching messages and their neighbours. `show` accepts the first few characters of an id.
 3. Give the chat's title and date for what you use. If chats disagree, prefer the later one and say so.
 4. If nothing matches, say so, and run `stats`: the chat may be newer than the last export.
 

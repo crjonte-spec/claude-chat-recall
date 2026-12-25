@@ -479,14 +479,19 @@ def open_db():
 
 
 def query_terms(query):
-    """Split a query into quoted FTS5 terms, so no character in it acts as an operator."""
-    terms = []
-    for phrase, word in re.findall(r'"([^"]+)"|(\S+)', query):
-        words = re.findall(r"\w+", phrase or word)
-        if words:
-            terms.append(" ".join(words))
-    useful = [t for t in terms if t.lower() not in STOPWORDS]
-    return [f'"{t}"' for t in dict.fromkeys(useful or terms)]
+    """Split a query into FTS5 terms, quoted so no character in it acts as an operator.
+
+    Words joined by | become one term that any of them satisfies. Ranking counts terms, so
+    alternatives for one idea do not favour long chats that happen to use several of them.
+    """
+    terms, useful = [], []
+    for term in re.findall(r'(?:"[^"]+"|[^\s"])+', re.sub(r"\s*\|\s*", "|", query)):
+        options = [" ".join(re.findall(r"\w+", o)) for o in re.findall(r'(?:"[^"]+"|[^|"])+', term)]
+        options = list(dict.fromkeys(o for o in options if o))
+        for kept, into in (options, terms), ([o for o in options if o.lower() not in STOPWORDS], useful):
+            if kept:
+                into.append("(" + " OR ".join(f'"{o}"' for o in kept) + ")")
+    return list(dict.fromkeys(useful or terms))
 
 
 def cmd_search(args):
@@ -658,7 +663,7 @@ def main():
     p.set_defaults(run=cmd_download)
 
     p = sub.add_parser("search", help="find chats by words or \"quoted phrases\"")
-    p.add_argument("query")
+    p.add_argument("query", help="join words for the same idea with |, as in \"car|vehicle repair|fix\"")
     p.add_argument("--limit", type=positive, default=5)
     p.add_argument("--since", help="only chats active on or after YYYY-MM-DD")
     p.set_defaults(run=cmd_search)

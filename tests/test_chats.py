@@ -170,6 +170,27 @@ class ChatsTest(unittest.TestCase):
         for query in ("C++ don't", 'a "b AND (', "x* NEAR/2 -y:z", "the"):
             self.run_chats("search", query)
 
+    def test_related_words_count_as_one_idea(self):
+        self.export(
+            "a.zip",
+            chat("car", "Honda", "The vehicle needs a mechanic"),
+            chat("long", "Notes", "car automobile truck", "van", "car again"),
+            saved=1000,
+        )
+        self.assertNotIn("Honda", self.run_chats("search", "car"))
+        for query in ("car|vehicle|automobile|truck|van repair|mechanic", "car | vehicle  repair | mechanic"):
+            out = self.run_chats("search", query)
+            self.assertLess(out.index("Honda"), out.index("Notes"))
+            self.assertIn("2/2 terms", out)
+        for query in ('"needs a"|"no such phrase"', "needs-a|no-such-phrase"):
+            out = self.run_chats("search", query)
+            self.assertIn("Honda", out)
+            self.assertNotIn("Notes", out)
+        self.assertIn("vehicle", self.run_chats("show", "car", "--find", "automobile|vehicle"))
+        for query in ("|car", "car||", '|"car', "the|car", 'a|"b|c"|', "the|of"):
+            self.run_chats("search", query)
+        self.run_chats("search", "|", ok=False)
+
     def test_show_prints_written_text_and_attachments_only(self):
         blocks = [{"type": "thinking", "thinking": "HIDDEN"}, {"type": "text", "text": "caf\u00e9 \U0001F345"}, {"type": "tool_use"}]
         attachment = {"file_name": "beds.txt", "extracted_content": "cedar"}

@@ -35,7 +35,7 @@ You don't need to unzip anything. claude.ai may give you a small `manifest-....j
 ## Limits
 
 - There is no live connection to claude.ai. Claude sees only what was in your last export.
-- Search matches words, not meaning. Names and specific topics work best.
+- Search matches words, not meaning. Claude tries related words too, but it can still miss a chat that puts things differently. Names and specific topics work best.
 - Written messages, chat titles and attachment text are searchable. Images, tool calls and Claude's thinking are not.
 - It works in Claude Code on your computer, not in cloud sessions or on claude.ai.
 - If claude.ai changes its export format, imports may stop working until this skill is updated.
