@@ -35,6 +35,7 @@ from functools import partial
 from pathlib import Path
 from urllib.parse import urlsplit
 
+PASSAGES, PASSAGE = 3, 500  # how many passages show --find prints of a long message, and their length
 ARCHIVE = Path(os.environ.get("CLAUDE_CHAT_ARCHIVE") or Path.home() / "claude-chat-archive")
 DB = ARCHIVE / "chats.db"
 
@@ -544,13 +545,53 @@ def heading(message):
     return f"--- {message['role']} ({message['created_at'][:16].replace('T', ' ')}) ---"
 
 
-def excerpt(text, start, size):
-    """Up to size characters of text from start, saying what was left out."""
-    if len(text) <= size:
+def excerpts(text, starts):
+    """The passages of text beginning at starts, saying what was left out."""
+    if len(text) <= PASSAGE * max(PASSAGES, len(starts)):
         return text
-    start = max(0, min(start, len(text) - size))
-    before, after = "..." if start else "", "..." if start + size < len(text) else ""
-    return f"{before}{text[start : start + size]}{after}\n[Trimmed: this message has {len(text)} characters]"
+    passages = []
+    for start in sorted(starts):
+        start = max(0, min(start, len(text) - PASSAGE))
+        before, after = "..." if start else "", "..." if start + PASSAGE < len(text) else ""
+        passages.append(f"{before}{text[start : start + PASSAGE]}{after}")
+    return "\n".join(passages) + f"\n[Trimmed: this message has {len(text)} characters]"
+
+
+def best_passages(db, item_id, terms):
+    """Where to start reading a message: the passages holding the most different terms.
+
+    Terms that are rarer in the message count for more, and closer together breaks ties.
+    """
+    hits = []
+    for term in terms:
+        # highlight() marks each match, so the lengths between marks give the positions.
+        for (marked,) in db.execute(
+            "SELECT highlight(fts, 0, char(2), '') FROM fts WHERE fts MATCH ? AND rowid = ?", (term, item_id)
+        ):
+            position, pieces = 0, marked.split("\x02")[:-1]
+            for piece in pieces:
+                position += len(piece)
+                hits.append((position, term, 1 + 1 / len(pieces)))
+    hits.sort()
+
+    scored = []
+    for first, (start, _, _) in enumerate(hits):
+        weights, last = {}, start
+        for position, term, weight in hits[first:]:
+            if position - start > PASSAGE - 200:  # leaves room to read around the matches
+                break
+            if term not in weights:
+                weights[term], last = weight, position
+        scored.append((-sum(weights.values()), last - start, start))
+
+    chosen = []
+    for _, span, start in sorted(scored):
+        start = max(0, start - (PASSAGE - span) // 2)
+        if all(abs(start - other) >= PASSAGE for other in chosen):
+            chosen.append(start)
+        if len(chosen) == PASSAGES:
+            break
+    return chosen
 
 
 def matching_part(db, conv_id, messages, query, context):
@@ -558,20 +599,19 @@ def matching_part(db, conv_id, messages, query, context):
     terms = query_terms(query)
     if not terms:
         fail("--find has no searchable words")
-    # highlight() marks the matches, so the first mark is where the first match starts.
-    first_match = {
-        row["id"]: row["marked"].index("\x02")
+    matches = {
+        row["id"]: best_passages(db, row["id"], terms)
         for row in db.execute(
-            "SELECT i.id, highlight(fts, 0, char(2), '') AS marked FROM fts JOIN items i ON i.id = fts.rowid "
+            "SELECT i.id FROM fts JOIN items i ON i.id = fts.rowid "
             "WHERE fts MATCH ? AND i.conv_id = ? AND i.seq >= 0 ORDER BY bm25(fts) LIMIT 3",
             (" OR ".join(terms), conv_id),
-        )
+        ).fetchall()
     }
-    if not first_match:
+    if not matches:
         return "[No message in this chat matches. Run show without --find to read it from the start]"
     wanted = set()
     for position, message in enumerate(messages):
-        if message["id"] in first_match:
+        if message["id"] in matches:
             wanted.update(range(max(0, position - context), min(len(messages), position + context + 1)))
 
     parts, following = [], 0
@@ -579,10 +619,11 @@ def matching_part(db, conv_id, messages, query, context):
         if position > following:
             parts.append(f"[{position - following} messages skipped]")
         message = messages[position]
-        if message["id"] in first_match:
-            text = excerpt(message["text"], first_match[message["id"]] - 400, 1500)
-        else:
-            text = excerpt(message["text"], 0, 500)
+        text = message["text"]
+        if message["id"] in matches:
+            text = excerpts(text, matches[message["id"]])
+        elif len(text) > PASSAGE:
+            text = f"{text[:PASSAGE]}...\n[Trimmed: this message has {len(text)} characters]"
         parts.append(f"{heading(message)}\n{text}")
         following = position + 1
     if following < len(messages):

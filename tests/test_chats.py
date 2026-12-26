@@ -203,6 +203,19 @@ class ChatsTest(unittest.TestCase):
             self.assertIn(expected, out)
         self.assertNotIn("HIDDEN", out)
 
+    def test_show_find_reads_the_right_part_of_a_long_message(self):
+        filler = "The bridge report covers steel and paint. " * 300
+        fact = "Inspectors counted 482 cracked rivets on the bridge."
+        self.export("a.zip", chat("b", "Bridge", filler + fact + filler), saved=1000)
+        out = self.run_chats("show", "b", "--find", "bridge cracked|broken rivets")
+        self.assertIn(fact, out)
+        self.assertIn("[Trimmed: this message has", out)
+        self.assertLess(len(out), 2500)
+        # Matches at the very start and end are not cut off or repeated.
+        self.export("b.zip", chat("e", "Ends", "Alpha 11. " + filler + "Omega 99."), saved=2000)
+        out = self.run_chats("show", "e", "--find", "alpha omega")
+        self.assertEqual((out.count("Alpha 11."), out.count("Omega 99.")), (1, 1))
+
     def test_show_find_stays_small_in_a_long_chat(self):
         messages = [f"MSG{i} " + "ordinary words " * 100 for i in range(120)]
         messages[90] = "MSG90 " + "x y z " * 5000 + "the zucchini budget is 40 dollars" + " q r s" * 5000

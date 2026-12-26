@@ -24,7 +24,7 @@ python "<this skill's folder>/chats.py" download
 1. Run `search` with 1 to 4 distinctive ideas. Matching is by word, not by meaning, so give each idea two to four other words the chat might have used, joined with `|`: `"car|vehicle|honda repair|fix|mechanic"`. A group counts once however many of its words match. Hyphenate a phrase: `night-theme|dark-mode`. Always keep the query in quotes. Leave names, and words the user quotes exactly, on their own.
    - If the user gives a chat's name, search for that name as they gave it, without other words, and use the chat whose title matches, even if it isn't listed first. If more than one title fits, ask which they mean.
    - If the results are thin, try different words, or the name of the project, tool or person.
-2. Run `show <id> --find "<the same query>"` on the best one to three matches before you answer; a snippet alone can mislead. It prints only the best-matching messages and their neighbours. `show` accepts the first few characters of an id.
+2. Run `show <id> --find "<the same query>"` on the best one to three matches before you answer; a snippet alone can mislead. It prints only the best-matching messages and their neighbours, and cuts long messages to the passages where the words sit closest together, so words likely to be near the answer work best. `show` accepts the first few characters of an id.
 3. Give the chat's title and date for what you use. If chats disagree, prefer the later one and say so.
 4. If nothing matches, say so, and run `stats`: the chat may be newer than the last export.
 
