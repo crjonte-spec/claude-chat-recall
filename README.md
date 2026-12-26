@@ -36,7 +36,9 @@ You don't need to unzip anything. claude.ai may give you a small `manifest-....j
 
 - There is no live connection to claude.ai. Claude sees only what was in your last export.
 - Search matches words, not meaning. Claude tries related words too, but it can still miss a chat that puts things differently. Names and specific topics work best.
-- Written messages, chat titles and attachment text are searchable. Images, tool calls and Claude's thinking are not.
+- Written messages, chat titles and attachment text are searchable. Images, Claude's thinking, and documents or code that Claude made as separate files or artifacts are not.
+- Search doesn't work well in languages written without spaces between words, such as Chinese, Japanese and Thai.
+- It keeps to one claude.ai account. If you use more than one, Claude asks before adding chats from another.
 - It works in Claude Code on your computer, not in cloud sessions or on claude.ai.
 - If claude.ai changes its export format, imports may stop working until this skill is updated.
 
@@ -46,7 +48,8 @@ You don't need to unzip anything. claude.ai may give you a small `manifest-....j
 - What Claude looks up is sent to Anthropic as part of your session, like any file Claude Code reads.
 - To save space in the conversation, Claude reads only the messages around a match unless it needs more.
 - Chats you delete on claude.ai stay in the archive until you ask Claude to start it fresh from a new export.
-- To remove everything, delete `claude-chat-archive`, the skill folder and your downloaded exports.
+- Anyone can make a file that looks like an export. The skill only takes in exports from the account you started with, but don't download "Claude exports" from other people.
+- To remove everything, delete `claude-chat-archive`, the skill folder, and your downloaded exports and `manifest` files. Claude Code also keeps a record of its own sessions, which can include parts of chats it read.
 - Never post your exports, manifests or archive in an issue. They hold your private chats, or links to them.
 
 ## Development
